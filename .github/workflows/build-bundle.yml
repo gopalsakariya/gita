@@ -1,0 +1,97 @@
+name: Build Static Gita Bundle & Sitemap
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 1 * *'
+
+permissions:
+  contents: write
+
+jobs:
+  build-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch 18 chapters & 700 verses into single static JSON bundle
+        run: |
+          node -e '
+            const fs = require("fs");
+            const BASE = "https://vedicscriptures.github.io";
+
+            async function getJson(url, retries = 3) {
+              for (let i = 0; i <= retries; i++) {
+                try {
+                  const res = await fetch(url);
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  return await res.json();
+                } catch (err) {
+                  if (i === retries) throw err;
+                  await new Promise(r => setTimeout(r, 400 * (i + 1)));
+                }
+              }
+            }
+
+            (async () => {
+              const chapters = await getJson(`${BASE}/chapters`);
+              chapters.sort((a, b) => a.chapter_number - b.chapter_number);
+              const queue = [];
+              for (const ch of chapters) {
+                for (let v = 1; v <= ch.verses_count; v++) {
+                  queue.push({ ch: ch.chapter_number, v });
+                }
+              }
+
+              const verses = [];
+              let cursor = 0;
+              const workers = Array.from({ length: 12 }, async () => {
+                while (cursor < queue.length) {
+                  const task = queue[cursor++];
+                  const data = await getJson(`${BASE}/slok/${task.ch}/${task.v}`);
+                  verses.push(data);
+                }
+              });
+              await Promise.all(workers);
+
+              verses.sort((a, b) => (a.chapter - b.chapter) || (a.verse - b.verse));
+              fs.mkdirSync("data", { recursive: true });
+              const payload = {
+                generatedAt: new Date().toISOString(),
+                source: BASE,
+                totalChapters: chapters.length,
+                totalVerses: verses.length,
+                chapters,
+                verses
+              };
+              fs.writeFileSync("data/gita-bundle.json", JSON.stringify(payload));
+              console.log(`Bundled ${chapters.length} chapters & ${verses.length} verses.`);
+
+              // Generate sitemap.xml for search engines
+              const urls = ["", "#/explore", "#/search", "#/compare/2/47", "#/library", "#/analytics"];
+              for (const ch of chapters) urls.push(`#/chapter/${ch.chapter_number}`);
+              const xml = [
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+                "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">",
+                ...urls.map(u => `  <url><loc>./${u}</loc></url>`),
+                "</urlset>"
+              ].join("\n");
+              fs.writeFileSync("sitemap.xml", xml);
+            })();
+          '
+
+      - name: Commit updated data bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/gita-bundle.json sitemap.xml
+          git diff --staged --quiet || git commit -m "chore: refresh 700-verse static gita-bundle.json"
+          git push

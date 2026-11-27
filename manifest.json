@@ -1,0 +1,46 @@
+{
+  "name": "श्रीमद्भगवद्गीता — Enterprise Open Scripture Archive",
+  "short_name": "Gita Archive",
+  "description": "Free, open-access, offline-capable Bhagavad Gita research platform with 20+ classical commentaries, auto-localization, 12 scripts, Sanskrit dictionary, Tanpura drone, and study studio.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait-primary",
+  "categories": ["books", "education", "reference"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ccircle cx='256' cy='256' r='190' fill='none' stroke='%23F59E0B' stroke-width='14' opacity='0.35'/%3E%3Ctext x='256' y='315' text-anchor='middle' font-size='210' font-family='serif' fill='%23F59E0B'%3E%E0%A5%90%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Global Search",
+      "short_name": "Search",
+      "description": "Fuzzy search or voice search all 700 shlokas",
+      "url": "./index.html#/search"
+    },
+    {
+      "name": "SRS Flashcards",
+      "short_name": "Flashcards",
+      "description": "Review due SM-2 spaced repetition shlokas",
+      "url": "./index.html#/explore?tab=flashcards"
+    },
+    {
+      "name": "Gita Compass",
+      "short_name": "Compass",
+      "description": "Life guidance pathways by situation",
+      "url": "./index.html#/explore?tab=compass"
+    },
+    {
+      "name": "Personal Library",
+      "short_name": "Library",
+      "description": "Open bookmarks, highlights, and notes",
+      "url": "./index.html#/library"
+    }
+  ]
+}

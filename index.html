@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="amoled">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Shrimad Bhagavad Gita — Free, open-access enterprise scripture research platform with 18 chapters, 700 verses, 20+ classical commentaries, auto-localized reading, 12 Indian scripts, word-by-word meanings, Sanskrit dictionary, Tanpura drone, knowledge graph, and offline PWA vault.">
+  <meta property="og:title" content="Shrimad Bhagavad Gita | Open Digital Scripture Archive">
+  <meta property="og:description" content="Explore all 700 verses of the Bhagavad Gita in your device language with 20+ commentators, 12 Indian scripts, Parayana book mode, interactive knowledge graph, spaced repetition flashcards, and offline PWA vault.">
+  <meta property="og:type" content="website">
+
+  <title>Shrimad Bhagavad Gita | Open Scripture Archive</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' font-family='serif' fill='%23F59E0B'%3E%E0%A5%90%3C/text%3E%3C/svg%3E">
+
+  <!-- Typography: Devanagari Serif, Clean UI Devanagari, Noto Serif, Latin Sans, Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@300;400;500;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&family=Tiro+Devanagari+Sanskrit:ital@0;1&display=swap" rel="stylesheet">
+
+  <!-- Driver.js Guided Tour CSS + Core Stylesheet -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+  <link rel="stylesheet" href="./css/app.css">
+
+  <!-- Enterprise Zero-Backend Libraries (jsDelivr CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/dexie@4/dist/dexie.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7/dist/fuse.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@indic-transliteration/sanscript@1/sanscript.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js" defer></script>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Shrimad Bhagavad Gita | Open Scripture Archive">
+  <meta name="twitter:description" content="Free, open-access digital Bhagavad Gita with 20+ commentaries, 12 scripts, audio recitation, and offline reading.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Shrimad Bhagavad Gita — Open Scripture Archive",
+    "applicationCategory": "ReferenceApplication",
+    "operatingSystem": "Web, Android, iOS, Windows, macOS",
+    "isAccessibleForFree": true,
+    "inLanguage": ["sa", "en", "hi", "gu"],
+    "description": "Free, open-access digital Bhagavad Gita study platform with 18 chapters, 700 verses, 20+ classical commentaries, 12 Indian scripts, Sanskrit dictionary, and offline reading."
+  }
+  </script>
+</head>
+<body>
+  <a href="#app" class="skip-link">Skip to content</a>
+  <!-- Sticky Top App Bar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <a href="#/" class="brand" aria-label="Home — Shrimad Bhagavad Gita">
+        <span class="brand-emblem" aria-hidden="true">ॐ</span>
+        <span class="brand-text">
+          <span class="brand-title" data-i18n="brandTitle">Shrimad Bhagavad Gita</span>
+          <span class="brand-sub" data-i18n="brandSub">OPEN SCRIPTURE ARCHIVE</span>
+        </span>
+      </a>
+
+      <!-- Desktop Primary Navigation -->
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary Navigation">
+        <a href="#/" class="nav-link" data-route="home">
+          <i data-lucide="book-open"></i>
+          <span data-i18n="navChapters">Chapters</span>
+        </a>
+        <a href="#/explore" class="nav-link" data-route="explore">
+          <i data-lucide="compass"></i>
+          <span data-i18n="navExplore">Explore</span>
+        </a>
+        <a href="#/search" class="nav-link" data-route="search">
+          <i data-lucide="search"></i>
+          <span data-i18n="navSearch">Search</span>
+        </a>
+        <a href="#/compare/2/47" class="nav-link" data-route="compare">
+          <i data-lucide="columns-2"></i>
+          <span data-i18n="navCompare">Compare</span>
+        </a>
+        <a href="#/library" class="nav-link" data-route="library">
+          <i data-lucide="bookmark"></i>
+          <span data-i18n="navLibrary">Library</span>
+        </a>
+        <a href="#/analytics" class="nav-link" data-route="analytics">
+          <i data-lucide="bar-chart-3"></i>
+          <span data-i18n="navAnalytics">Analytics</span>
+        </a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="cmd-trigger" id="cmd-trigger" title="Quick Jump &amp; Voice Search (Ctrl+K)">
+          <i data-lucide="search"></i>
+          <span class="cmd-trigger-label" data-i18n="searchPlaceholderShort">Search verse or topic...</span>
+          <kbd class="desktop-only">Ctrl K</kbd>
+        </button>
+
+        <button type="button" class="icon-btn" id="tanpura-quick-btn" aria-label="Toggle Meditative Tanpura Drone" title="Tanpura Drone (Sa–Pa–Sa)">
+          <i data-lucide="music"></i>
+        </button>
+
+        <button type="button" class="vault-pill desktop-only" id="vault-pill" title="Offline Vault Status — Click to manage">
+          <span class="status-dot" id="vault-dot"></span>
+          <span id="vault-pill-text" data-i18n="vaultLabel">Vault</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="settings-trigger" aria-label="Reading Preferences &amp; Data Settings" title="Preferences &amp; Vault">
+          <i data-lucide="sliders-horizontal"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Reading Scroll Progress Bar -->
+  <div class="reading-progress-bar" id="reading-progress-bar" aria-hidden="true"></div>
+
+  <!-- Graceful Offline Indicator Banner -->
+  <div class="status-banner" id="offline-banner" hidden role="status">
+    <div class="status-banner-inner">
+      <span><strong>Offline Mode</strong> · Reading from your saved library</span>
+    </div>
+  </div>
+
+  <!-- Native PWA Install Prompt Banner -->
+  <div class="status-banner install-banner" id="install-banner" hidden role="region" aria-label="Install App">
+    <div class="status-banner-inner">
+      <span><strong>Install Gita Archive</strong> for full-screen offline reading on your device.</span>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-install-app">Install App</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-install">Not Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main SPA View Outlet -->
+  <main id="app" class="app-main" role="main" aria-live="polite">
+    <div class="container">
+      <div class="boot-skeleton">
+        <div class="skeleton-line lg"></div>
+        <div class="skeleton-line md"></div>
+        <div class="skeleton-grid">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Global Footer (Desktop) -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <strong data-i18n="footerTitle">Shrimad Bhagavad Gita Open Digital Library</strong>
+        <p data-i18n="footerSub">Free &amp; Open Digital Scripture Library · Zero Login · Offline Capable</p>
+      </div>
+      <div class="footer-right">
+        <span class="kbd-hint"><kbd>Ctrl K</kbd> <span data-i18n="kbdJump">Jump</span></span>
+        <span class="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> <span data-i18n="kbdPrevNext">Prev/Next</span></span>
+        <span class="kbd-hint"><kbd>Z</kbd> <span data-i18n="kbdZen">Zen Mode</span></span>
+        <span class="kbd-hint"><kbd>Esc</kbd> <span data-i18n="kbdClose">Close</span></span>
+        <button type="button" class="wiki-link-btn" id="about-trigger">About &amp; Shortcuts</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native Android-Style Sticky Bottom Navigation Bar (Mobile <= 820px) -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="#/" class="bottom-nav-item" data-route="home">
+      <i data-lucide="book-open"></i>
+      <span data-i18n="navChapters">Chapters</span>
+    </a>
+    <a href="#/explore" class="bottom-nav-item" data-route="explore">
+      <i data-lucide="compass"></i>
+      <span data-i18n="navProHub">Pro Hub</span>
+    </a>
+    <a href="#/search" class="bottom-nav-item" data-route="search">
+      <i data-lucide="search"></i>
+      <span data-i18n="navSearch">Search</span>
+    </a>
+    <a href="#/compare/2/47" class="bottom-nav-item" data-route="compare">
+      <i data-lucide="columns-2"></i>
+      <span data-i18n="navCompare">Compare</span>
+    </a>
+    <a href="#/library" class="bottom-nav-item" data-route="library">
+      <i data-lucide="bookmark"></i>
+      <span data-i18n="navLibrary">Library</span>
+    </a>
+  </nav>
+
+  <!-- Command Palette Modal (Ctrl+K + Voice Mic) -->
+  <div class="modal-backdrop" id="cmd-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Quick Navigation">
+    <div class="cmd-dialog">
+      <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+      <div class="cmd-input-wrap">
+        <i data-lucide="terminal"></i>
+        <input
+          type="text"
+          id="cmd-input"
+          class="cmd-input"
+          data-i18n-placeholder="cmdPlaceholder"
+          placeholder="Type verse (2.47), chapter (12), topic (karma), or view..."
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button type="button" class="icon-btn sm" id="cmd-voice-btn" aria-label="Voice Search" title="Speak verse or keyword">
+          <i data-lucide="mic"></i>
+        </button>
+        <button type="button" class="icon-btn sm" id="cmd-close" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="cmd-results" id="cmd-results"></div>
+      <div class="cmd-footer">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="cmdNav">Navigate</span></span>
+        <span><kbd>Enter</kbd> <span data-i18n="cmdOpen">Open</span></span>
+        <span><kbd>Esc</kbd> <span data-i18n="cmdDismiss">Dismiss</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reading Preferences, Master Language, Typography, Hardware, Storage, PeerJS & Integrations Drawer -->
+  <div class="drawer-backdrop" id="settings-drawer" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Preferences and Offline Vault">
+    <aside class="drawer-panel">
+      <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+      <div class="drawer-header">
+        <div>
+          <h2 data-i18n="settingsTitle">Reading Studio &amp; Vault</h2>
+          <p data-i18n="settingsSub">Instant local settings · Stored privately in browser</p>
+        </div>
+        <button type="button" class="icon-btn sm" id="settings-close" aria-label="Close Settings">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Master Unified App & Content Language Selector -->
+        <section class="pref-group vault-box">
+          <label class="pref-label" for="pref-app-lang" data-i18n="prefAppLang">App &amp; Content Language</label>
+          <p class="pref-help" data-i18n="prefAppLangHelp">Translates all UI, summaries &amp; commentaries into one unified language. Sanskrit shlokas always stay authentic.</p>
+          <select id="pref-app-lang" class="select-input">
+            <option value="auto">Auto (Device Language)</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="gu">Gujarati (ગુજરાતી)</option>
+            <option value="mr">Marathi (मराठी)</option>
+            <option value="ta">Tamil (தமிழ்)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+            <option value="ml">Malayalam (മലയാളം)</option>
+            <option value="bn">Bengali (বাংলা)</option>
+            <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+            <option value="es">Spanish (Español)</option>
+            <option value="fr">French (Français)</option>
+            <option value="de">German (Deutsch)</option>
+            <option value="ja">Japanese (日本語)</option>
+            <option value="ru">Russian (Русский)</option>
+            <option value="ar">Arabic (العربية)</option>
+          </select>
+          <label class="toggle-row" style="margin-top:0.25rem;">
+            <span data-i18n="prefAutoTranslate">Auto-Translate All Commentaries</span>
+            <input type="checkbox" id="pref-auto-translate" checked>
+          </label>
+        </section>
+
+        <!-- Theme Selector -->
+        <section class="pref-group">
+          <label class="pref-label" data-i18n="prefTheme">Appearance Theme</label>
+          <div class="theme-switcher" role="radiogroup" aria-label="Theme">
+            <button type="button" class="theme-chip" data-theme-choice="amoled">
+              <span class="swatch swatch-amoled"></span>
+              <span data-i18n="themeAmoled">AMOLED</span>
+            </button>
+            <button type="button" class="theme-chip" data-theme-choice="sepia">
+              <span class="swatch swatch-sepia"></span>
+              <span data-i18n="themeSepia">Sepia</span>
+            </button>
+            <button type="button" class="theme-chip" data-theme-choice="light">
+              <span class="swatch swatch-light"></span>
+              <span data-i18n="themeLight">Ivory</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 12-Script Live Switcher & Typography Fine-Tuning -->
+        <section class="pref-group">
+          <label class="pref-label" for="pref-script" data-i18n="prefScript">Sanskrit Shloka Script (12 Scripts Live)</label>
+          <select id="pref-script" class="select-input">
+            <option value="devanagari">Devanagari (देवनागरी — Default)</option>
+            <option value="gujarati">Gujarati (ગુજરાતી)</option>
+            <option value="bengali">Bengali / Assamese (বাংলা)</option>
+            <option value="tamil">Tamil (தமிழ்)</option>
+            <option value="telugu">Telugu (తెలుగు)</option>
+            <option value="kannada">Kannada (ಕನ್ನಡ)</option>
+            <option value="malayalam">Malayalam (മലയാളം)</option>
+            <option value="gurmukhi">Gurmukhi (ਗੁਰਮੁਖੀ)</option>
+            <option value="oriya">Odia (ଓଡ଼ିଆ)</option>
+            <option value="iast">IAST Romanized (International)</option>
+            <option value="itrans">ITRANS Phonetic</option>
+            <option value="hk">Harvard-Kyoto ASCII</option>
+          </select>
+
+          <label class="pref-label" for="pref-font-family" style="margin-top:0.4rem;" data-i18n="prefFontFamily">Scripture Font Family</label>
+          <select id="pref-font-family" class="select-input">
+            <option value="tiro">Tiro Devanagari Sanskrit (Classical)</option>
+            <option value="noto-serif">Noto Serif Devanagari (Book)</option>
+            <option value="noto-sans">Noto Sans Clean (Modern)</option>
+          </select>
+
+          <div class="pref-row-between" style="margin-top:0.35rem;">
+            <label class="pref-label" for="pref-font-size" data-i18n="prefFontScale">Scripture Font Scale</label>
+            <span class="mono-badge" id="pref-font-size-val">18px</span>
+          </div>
+          <input type="range" id="pref-font-size" min="14" max="26" step="1" value="18" class="range-input">
+
+          <div class="pref-row-between" style="margin-top:0.25rem;">
+            <label class="pref-label" for="pref-line-height" data-i18n="prefLineHeight">Line Spacing</label>
+            <span class="mono-badge" id="pref-line-height-val">1.80</span>
+          </div>
+          <input type="range" id="pref-line-height" min="1.45" max="2.25" step="0.05" value="1.80" class="range-input">
+
+          <label class="toggle-row" style="margin-top:0.25rem;">
+            <span data-i18n="prefDyslexia">Focus / Dyslexia-Friendly Spacing</span>
+            <input type="checkbox" id="pref-dyslexia-mode">
+          </label>
+        </section>
+
+        <!-- Android Native Hardware & Habit Controls -->
+        <section class="pref-group">
+          <label class="pref-label" data-i18n="prefNativeControls">Native App &amp; Habit Controls</label>
+          <label class="toggle-row">
+            <span data-i18n="prefWakeLock">Keep Screen Awake (Wake Lock)</span>
+            <input type="checkbox" id="pref-wake-lock">
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="prefHaptics">Android Haptic Tap Feedback</span>
+            <input type="checkbox" id="pref-haptics" checked>
+          </label>
+          <div class="pref-row-between" style="margin-top:0.25rem;">
+            <label class="pref-label" for="pref-daily-goal" data-i18n="prefDailyGoal">Daily Study Goal</label>
+            <select id="pref-daily-goal" class="select-input" style="width:auto;min-width:130px;">
+              <option value="1">1 verse / day</option>
+              <option value="3" selected>3 verses / day</option>
+              <option value="5">5 verses / day</option>
+              <option value="10">10 verses / day</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Script Visibility Toggles -->
+        <section class="pref-group">
+          <label class="pref-label" data-i18n="prefLayers">Visible Reading Layers</label>
+          <label class="toggle-row">
+            <span data-i18n="layerSanskrit">Sanskrit Verse (Original Shloka)</span>
+            <input type="checkbox" id="pref-show-sanskrit" checked>
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="layerIast">IAST Transliteration (Roman)</span>
+            <input type="checkbox" id="pref-show-iast" checked>
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="layerMeta">Speaker &amp; Poetic Meter Badges</span>
+            <input type="checkbox" id="pref-show-meta" checked>
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="layerSheet">Custom Sheet Metadata (Topics / Audio)</span>
+            <input type="checkbox" id="pref-show-sheet" checked>
+          </label>
+        </section>
+
+        <!-- Default Commentator -->
+        <section class="pref-group">
+          <label class="pref-label" for="pref-commentator" data-i18n="prefPrimaryScholar">Primary Translator / Commentator</label>
+          <select id="pref-commentator" class="select-input">
+            <option value="auto">Auto (Match App Language)</option>
+            <option value="tej">Swami Tejomayananda (Hindi)</option>
+            <option value="rams">Swami Ramsukhdas (Hindi &amp; Sanskrit)</option>
+            <option value="chinmay">Swami Chinmayananda (Hindi Commentary)</option>
+            <option value="siva">Swami Sivananda (English)</option>
+            <option value="purohit">Shri Purohit Swami (English)</option>
+            <option value="gambir">Swami Gambirananda (English)</option>
+            <option value="adi">Swami Adidevananda (English)</option>
+            <option value="prabhu">A.C. Bhaktivedanta Prabhupada (English)</option>
+            <option value="sankar">Sri Shankaracharya (Sanskrit / Hindi / English)</option>
+            <option value="raman">Sri Ramanujacharya (Sanskrit / English)</option>
+          </select>
+        </section>
+
+        <!-- Meditative Tanpura Drone Controls -->
+        <section class="pref-group vault-box">
+          <div class="pref-row-between">
+            <label class="pref-label" data-i18n="prefTanpura">Meditative Tanpura Drone</label>
+            <span class="mono-badge" id="tanpura-status-badge">OFF</span>
+          </div>
+          <p class="pref-help" data-i18n="prefTanpuraHelp">Calm harmonic Sa–Pa–Sa background drone for focused reading and recitation.</p>
+          <div class="btn-row">
+            <select id="tanpura-pitch" class="select-input" style="flex:1;">
+              <option value="130.81">C3 (Low Male)</option>
+              <option value="146.83" selected>D3 (Balanced)</option>
+              <option value="164.81">E3 (Warm)</option>
+              <option value="196.00">G3 (Bright)</option>
+              <option value="220.00">A3 (Female / High)</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="tanpura-toggle-btn">
+              <i data-lucide="play"></i>
+              <span data-i18n="btnStart">Start</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Offline IndexedDB Vault & Persistent Browser Storage Manager -->
+        <section class="pref-group vault-box">
+          <div class="pref-row-between">
+            <label class="pref-label" data-i18n="prefVaultTitle">Offline Reading Library</label>
+            <span class="mono-badge" id="vault-count-badge">0 / 700</span>
+          </div>
+          <p class="pref-help" data-i18n="prefVaultHelp">Download all 700 verses to your device for instant offline reading and full search.</p>
+          <div class="progress-track" aria-label="Sync progress">
+            <div class="progress-fill" id="vault-progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary full" id="vault-sync-btn">
+              <i data-lucide="download-cloud"></i>
+              <span data-i18n="btnSyncVault">Sync All 700 Verses</span>
+            </button>
+          </div>
+
+          <!-- Storage Quota & Persistence Lock -->
+          <div style="margin-top:0.65rem;padding-top:0.65rem;border-top:1px solid var(--border-subtle);">
+            <div class="pref-row-between">
+              <span class="pref-help" id="storage-quota-text">Calculating storage...</span>
+              <span class="badge" id="storage-persist-badge">Standard</span>
+            </div>
+            <div class="progress-track" style="margin:0.4rem 0 0.6rem;height:6px;">
+              <div class="progress-fill" id="storage-quota-fill" style="width: 2%"></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-lock-storage">
+                <i data-lucide="shield-check"></i>
+                <span data-i18n="btnLockStorage">Lock Storage</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-trans-cache">
+                <i data-lucide="eraser"></i>
+                <span data-i18n="btnClearTransCache">Clear Trans. Cache</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PeerJS Zero-Cloud Phone <-> PC Direct Sync -->
+        <section class="pref-group vault-box">
+          <label class="pref-label" data-i18n="prefPeerSyncTitle">Sync Across Devices</label>
+          <p class="pref-help" data-i18n="prefPeerSyncHelp">Transfer your bookmarks, highlights, notes &amp; flashcards directly between devices using a 4-digit pairing code.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-peer-send">
+              <i data-lucide="send"></i>
+              <span data-i18n="btnPeerSend">Generate Sync Code</span>
+            </button>
+          </div>
+          <div class="btn-row" style="margin-top:0.25rem;">
+            <input type="text" id="peer-code-input" class="text-input" placeholder="Enter 4-digit code (e.g. 4829)" maxlength="6" style="flex:1;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-peer-receive" data-i18n="btnPeerReceive">Receive</button>
+          </div>
+          <div id="peer-status-box" class="pref-help" hidden></div>
+        </section>
+
+        <!-- Collapsed Advanced Settings Accordion -->
+        <details class="advanced-accordion">
+          <summary>
+            <span>Advanced Settings (Custom Data, AI &amp; Q&amp;A)</span>
+            <i data-lucide="chevron-down" style="width:16px;height:16px;"></i>
+          </summary>
+          <div class="advanced-accordion-body">
+            <!-- Optional Google Sheet Enrichment Layer -->
+        <section class="pref-group">
+          <label class="pref-label" for="pref-sheet-url" data-i18n="prefSheetTitle">Optional Google Sheet Enrichment URL</label>
+          <p class="pref-help" data-i18n="prefSheetHelp">Paste a public Google Sheet URL with chapter, verse, and extra columns (tags, audio_url, custom_hi, custom_en, notes).</p>
+          <input type="url" id="pref-sheet-url" class="text-input" placeholder="https://docs.google.com/spreadsheets/d/.../export?format=csv">
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary full" id="pref-sheet-save">
+              <i data-lucide="table-2"></i>
+              <span data-i18n="btnConnectSheet">Connect &amp; Merge Sheet</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="pref-group">
+          <label class="pref-label" for="pref-giscus-repo" data-i18n="prefGiscusTitle">Optional GitHub Discussions Q&amp;A (Giscus)</label>
+          <p class="pref-help" data-i18n="prefGiscusHelp">Enter owner/repo (e.g. username/bhagavad-gita-pro) after enabling GitHub Discussions to activate per-verse community Q&amp;A.</p>
+          <div class="btn-row">
+            <input type="text" id="pref-giscus-repo" class="text-input" placeholder="username/bhagavad-gita-pro" style="flex:1;">
+            <button type="button" class="btn btn-ghost btn-sm" id="pref-giscus-save">Save</button>
+          </div>
+        </section>
+
+        <!-- Optional BYOK Socratic AI Scholar -->
+        <section class="pref-group">
+          <label class="pref-label" for="pref-byok-key" data-i18n="prefByokTitle">Optional Socratic Scholar API Key (BYOK)</label>
+          <p class="pref-help" data-i18n="prefByokHelp">100% optional &amp; stored only in your browser. Paste a free Gemini API key to ask grounded questions inside any Shloka Studio.</p>
+          <input type="password" id="pref-byok-key" class="text-input" placeholder="Optional Gemini API key (AIza...)" autocomplete="off">
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="pref-byok-save" data-i18n="btnSaveKey">Save Key Locally</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pref-byok-clear" data-i18n="btnClearKey">Clear Key</button>
+          </div>
+        </section>
+          </div>
+        </details>
+
+        <!-- Local Study Backup, Guided Tour & Quick Links -->
+        <section class="pref-group">
+          <label class="pref-label" data-i18n="prefBackupTitle">Personal Library Backup, Tour &amp; Analytics</label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-export-data">
+              <i data-lucide="upload"></i>
+              <span data-i18n="btnExportJson">Export JSON</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-import-data">
+              <i data-lucide="download"></i>
+              <span data-i18n="btnImportJson">Import JSON</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-start-tour">
+              <i data-lucide="compass"></i>
+              <span data-i18n="btnGuidedTour">Guided Tour</span>
+            </button>
+            <a href="#/analytics" class="btn btn-ghost btn-sm" id="drawer-analytics-link">
+              <i data-lucide="bar-chart-3"></i>
+              <span data-i18n="navAnalytics">Analytics</span>
+            </a>
+            <input type="file" id="import-file-input" accept="application/json" hidden>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Shloka Poster Studio v2 Modal -->
+  <div class="modal-backdrop" id="poster-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Shloka Poster Studio">
+    <div class="poster-dialog">
+      <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+      <div class="poster-header">
+        <div>
+          <h3 data-i18n="posterTitle">Shloka Poster Studio v2</h3>
+          <p data-i18n="posterSub">Create shareable shloka quote cards · 1:1, 4:5, 9:16 &amp; 16:9</p>
+        </div>
+        <button type="button" class="icon-btn sm" id="poster-close" aria-label="Close Poster Studio">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="poster-body">
+        <div class="poster-preview-wrap">
+          <canvas id="poster-canvas" width="1080" height="1080"></canvas>
+        </div>
+
+        <div class="poster-controls">
+          <div class="pref-group">
+            <label class="pref-label" data-i18n="posterTheme">Poster Theme</label>
+            <div class="chip-group" id="poster-theme-group">
+              <button type="button" class="chip active" data-poster-theme="amoled">AMOLED Gold</button>
+              <button type="button" class="chip" data-poster-theme="sepia">Manuscript</button>
+              <button type="button" class="chip" data-poster-theme="indigo">Royal Indigo</button>
+              <button type="button" class="chip" data-poster-theme="crimson">Saffron Dusk</button>
+            </div>
+          </div>
+
+          <div class="pref-group">
+            <label class="pref-label" data-i18n="posterRatio">Aspect Ratio</label>
+            <div class="chip-group" id="poster-ratio-group">
+              <button type="button" class="chip active" data-poster-ratio="square">1:1 Post</button>
+              <button type="button" class="chip" data-poster-ratio="portrait">4:5 IG</button>
+              <button type="button" class="chip" data-poster-ratio="reel">9:16 Story</button>
+              <button type="button" class="chip" data-poster-ratio="wide">16:9 YT</button>
+            </div>
+          </div>
+
+          <div class="pref-group">
+            <label class="toggle-row">
+              <span data-i18n="posterIncludeTrans">Include Translation</span>
+              <input type="checkbox" id="poster-include-trans" checked>
+            </label>
+            <label class="toggle-row">
+              <span data-i18n="posterOutline">Sanskrit Text Outline / Glow</span>
+              <input type="checkbox" id="poster-text-outline">
+            </label>
+          </div>
+
+          <div class="pref-group">
+            <label class="pref-label" for="poster-watermark" data-i18n="posterWatermark">Custom Brand Footer</label>
+            <input type="text" id="poster-watermark" class="text-input" value="OPEN SCRIPTURE ARCHIVE" maxlength="48">
+          </div>
+
+          <button type="button" class="btn btn-primary full" id="poster-download-btn">
+            <i data-lucide="image-down"></i>
+            <span data-i18n="posterDownload">Download High-Res PNG</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sanskrit Lexicon / Acharya Bio / QR Share Universal Info Modal -->
+  <div class="modal-backdrop" id="info-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Details Dialog">
+    <div class="info-dialog">
+      <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+      <div class="poster-header">
+        <div>
+          <h3 id="info-modal-title">Details</h3>
+          <p id="info-modal-sub"></p>
+        </div>
+        <button type="button" class="icon-btn sm" id="info-modal-close" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="info-dialog-body" id="info-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Zen Recitation Room Fullscreen Overlay -->
+  <div class="zen-overlay" id="zen-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Zen Recitation Room">
+    <div class="zen-topbar">
+      <span class="mono-badge" id="zen-ref">BG 2.47</span>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost btn-sm" id="zen-tanpura-btn">
+          <i data-lucide="music"></i>
+          <span data-i18n="zenTanpura">Tanpura</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="zen-audio-btn">
+          <i data-lucide="volume-2"></i>
+          <span data-i18n="zenRecite">Recite</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="zen-close-btn">
+          <i data-lucide="minimize-2"></i>
+          <span data-i18n="zenExit">Exit Zen</span>
+        </button>
+      </div>
+    </div>
+    <div class="zen-stage">
+      <p class="zen-sanskrit" id="zen-sanskrit"></p>
+      <p class="zen-iast" id="zen-iast"></p>
+      <p class="zen-trans" id="zen-trans"></p>
+      <p class="pref-help" id="zen-author"></p>
+    </div>
+    <div class="zen-controls">
+      <button type="button" class="btn btn-secondary" id="zen-prev-btn">
+        <i data-lucide="arrow-left"></i>
+        <span data-i18n="zenPrev">Prev</span>
+      </button>
+      <span class="mono-badge" id="zen-timer-display">15:00</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="zen-timer-toggle" data-i18n="zenStartTimer">Start Focus Timer</button>
+      <button type="button" class="btn btn-secondary" id="zen-next-btn">
+        <span data-i18n="zenNext">Next</span>
+        <i data-lucide="arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Persistent Floating Audio Mini-Player -->
+  <div class="mini-audio-bar" id="mini-audio-bar" hidden role="region" aria-label="Now Playing">
+    <div class="mini-audio-meta">
+      <i data-lucide="volume-2" style="width:16px;height:16px;color:var(--accent);flex-shrink:0;"></i>
+      <span id="mini-audio-label">Now Reciting</span>
+    </div>
+    <div class="btn-row" style="gap:0.35rem;flex-wrap:nowrap;">
+      <button type="button" class="btn btn-ghost btn-sm" id="mini-audio-open">Open</button>
+      <button type="button" class="icon-btn sm" id="mini-audio-stop" aria-label="Stop Audio">
+        <i data-lucide="square"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Back-to-Top Button -->
+  <button type="button" class="back-to-top-btn" id="back-to-top-btn" aria-label="Back to top" title="Back to top">
+    <i data-lucide="arrow-up"></i>
+  </button>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- App Entry Module -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
