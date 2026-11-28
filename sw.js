@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'gita-pro-v4.0.1';
+const CACHE_VERSION = 'gita-pro-v4.0.2';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 

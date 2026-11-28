@@ -12,7 +12,7 @@
 import { getCachedTranslation, saveCachedTranslation } from './data-engine.js';
 
 export const APP_LANGUAGES = [
-  { code: 'auto', label: 'Auto (Device Language)', native: 'Auto' },
+  { code: 'auto', label: 'Auto (Country Default)', native: 'Auto' },
   { code: 'en',   label: 'English',                native: 'English',    speech: 'en-IN' },
   { code: 'hi',   label: 'Hindi (हिन्दी)',          native: 'हिन्दी',     speech: 'hi-IN' },
   { code: 'gu',   label: 'Gujarati (ગુજરાતી)',      native: 'ગુજરાતી',    speech: 'gu-IN' },
@@ -673,7 +673,148 @@ let activeLangCode = 'en';
 /* ==========================================================================
    Device Language Detection & Active Language State
    ========================================================================== */
+const TIMEZONE_TO_COUNTRY = {
+  'Asia/Kolkata': 'IN',
+  'Asia/Calcutta': 'IN',
+  'Asia/Kathmandu': 'NP',
+  'Asia/Katmandu': 'NP',
+  'Asia/Dhaka': 'BD',
+  'Asia/Tokyo': 'JP',
+  'Europe/London': 'GB',
+  'Europe/Dublin': 'IE',
+  'Europe/Paris': 'FR',
+  'Europe/Berlin': 'DE',
+  'Europe/Vienna': 'AT',
+  'Europe/Madrid': 'ES',
+  'Atlantic/Canary': 'ES',
+  'Europe/Moscow': 'RU',
+  'Europe/Samara': 'RU',
+  'Asia/Yekaterinburg': 'RU',
+  'Asia/Novosibirsk': 'RU',
+  'Asia/Vladivostok': 'RU',
+  'Europe/Minsk': 'BY',
+  'Asia/Riyadh': 'SA',
+  'Asia/Dubai': 'AE',
+  'Asia/Kuwait': 'KW',
+  'Asia/Qatar': 'QA',
+  'Asia/Bahrain': 'BH',
+  'Asia/Muscat': 'OM',
+  'Africa/Cairo': 'EG',
+  'Asia/Amman': 'JO',
+  'Asia/Baghdad': 'IQ',
+  'Africa/Casablanca': 'MA',
+  'America/New_York': 'US',
+  'America/Chicago': 'US',
+  'America/Denver': 'US',
+  'America/Los_Angeles': 'US',
+  'America/Phoenix': 'US',
+  'America/Anchorage': 'US',
+  'Pacific/Honolulu': 'US',
+  'America/Detroit': 'US',
+  'America/Toronto': 'CA',
+  'America/Vancouver': 'CA',
+  'America/Edmonton': 'CA',
+  'America/Winnipeg': 'CA',
+  'America/Halifax': 'CA',
+  'America/Mexico_City': 'MX',
+  'America/Monterrey': 'MX',
+  'America/Cancun': 'MX',
+  'America/Tijuana': 'MX',
+  'America/Bogota': 'CO',
+  'America/Lima': 'PE',
+  'America/Santiago': 'CL',
+  'America/Caracas': 'VE',
+  'America/Guayaquil': 'EC',
+  'America/Montevideo': 'UY',
+  'America/La_Paz': 'BO',
+  'America/Asuncion': 'PY',
+  'America/Guatemala': 'GT',
+  'America/Costa_Rica': 'CR',
+  'America/Panama': 'PA',
+  'America/Havana': 'CU',
+  'America/Santo_Domingo': 'DO',
+  'Asia/Singapore': 'SG',
+  'Pacific/Auckland': 'NZ'
+};
+
+const COUNTRY_TO_LANG = {
+  IN: 'hi',
+  NP: 'hi',
+  BD: 'bn',
+  US: 'en',
+  GB: 'en',
+  CA: 'en',
+  AU: 'en',
+  NZ: 'en',
+  IE: 'en',
+  SG: 'en',
+  ES: 'es',
+  MX: 'es',
+  AR: 'es',
+  CO: 'es',
+  PE: 'es',
+  CL: 'es',
+  VE: 'es',
+  EC: 'es',
+  UY: 'es',
+  BO: 'es',
+  PY: 'es',
+  GT: 'es',
+  CR: 'es',
+  PA: 'es',
+  CU: 'es',
+  DO: 'es',
+  FR: 'fr',
+  DE: 'de',
+  AT: 'de',
+  JP: 'ja',
+  RU: 'ru',
+  BY: 'ru',
+  SA: 'ar',
+  AE: 'ar',
+  KW: 'ar',
+  QA: 'ar',
+  BH: 'ar',
+  OM: 'ar',
+  EG: 'ar',
+  JO: 'ar',
+  IQ: 'ar',
+  MA: 'ar'
+};
+
+export function detectUserCountry() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (TIMEZONE_TO_COUNTRY[tz]) return TIMEZONE_TO_COUNTRY[tz];
+    if (tz.startsWith('America/Argentina/')) return 'AR';
+    if (tz.startsWith('America/Indiana/') || tz.startsWith('America/Kentucky/')) return 'US';
+    if (tz.startsWith('Australia/')) return 'AU';
+  } catch {
+    // Fallback to browser locale region
+  }
+
+  const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || ''];
+
+  for (const raw of candidates) {
+    const parts = String(raw || '').split(/[-_]/);
+    if (parts.length >= 2) {
+      const region = parts[parts.length - 1].toUpperCase();
+      if (COUNTRY_TO_LANG[region]) return region;
+    }
+  }
+  return '';
+}
+
 export function detectDeviceLanguage() {
+  // 1. Country-wise default (India -> Hindi, US/UK/AU -> English, Spain/LatAm -> Spanish, etc.)
+  const country = detectUserCountry();
+  if (country && COUNTRY_TO_LANG[country] && SUPPORTED_CODES.has(COUNTRY_TO_LANG[country])) {
+    return COUNTRY_TO_LANG[country];
+  }
+
+  // 2. Fallback to browser language preference
   const candidates = Array.isArray(navigator.languages) && navigator.languages.length
     ? navigator.languages
     : [navigator.language || 'en'];
