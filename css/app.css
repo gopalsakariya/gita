@@ -2948,3 +2948,173 @@ mark.hl-green {
     bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 0.75rem);
   }
 }
+
+/* V4.0.3 FIX: Sub-384px Mobile Overflow & Shloka Screen Containment */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.app-main,
+.container,
+.study-layout,
+.study-layout > *,
+.study-sidebar,
+.study-sidebar > *,
+.shloka-hero,
+.commentary-card,
+.commentary-block,
+.pro-widget-box,
+.panel-card,
+.verse-card,
+.chapter-card,
+.chapter-banner,
+.search-hero,
+.toolbar-bar,
+.compare-columns > *,
+.analytics-grid > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.sanskrit-text,
+.iast-text,
+.commentary-body,
+.translation-text,
+.pref-help,
+.pada-chip,
+.pada-term,
+.pada-gloss,
+code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.sanskrit-text {
+  white-space: pre-wrap;
+}
+
+.slok-word-btn {
+  display: inline;
+  white-space: normal;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+@media (max-width: 1060px) {
+  .study-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding-inline: 0.7rem;
+  }
+
+  .shloka-hero {
+    padding: 1.15rem 0.85rem;
+  }
+
+  .shloka-hero .sanskrit-text {
+    font-size: clamp(1.05rem, 4.9vw, 1.38rem);
+    line-height: 1.85;
+  }
+
+  .shloka-hero .iast-text {
+    font-size: 0.84rem;
+  }
+
+  .commentary-card,
+  .pro-widget-box,
+  .panel-card,
+  .chapter-banner,
+  .search-hero {
+    padding: 0.95rem 0.85rem;
+  }
+
+  .commentary-card-head,
+  .pref-row-between,
+  .toolbar-bar,
+  .audio-dock,
+  .btn-row,
+  .hl-toolbar,
+  .stepper-bar {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .commentary-card-head > *,
+  .pref-row-between > *,
+  .toolbar-bar > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .badge,
+  .mono-badge {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .select-input,
+  .text-input,
+  .textarea-input {
+    min-width: 0 !important;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .audio-dock .select-input {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .related-grid,
+  .compare-controls,
+  .compare-columns,
+  .chapter-grid,
+  .verse-list,
+  .compass-grid,
+  .analytics-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .container {
+    padding-inline: 0.55rem;
+  }
+
+  .shloka-hero {
+    padding: 1rem 0.72rem;
+  }
+
+  .shloka-hero .sanskrit-text {
+    font-size: clamp(0.98rem, 4.7vw, 1.2rem);
+  }
+
+  .audio-dock {
+    padding: 0.55rem;
+    gap: 0.4rem;
+  }
+
+  .audio-dock .btn,
+  .shloka-hero .btn-sm {
+    padding: 0.42rem 0.62rem;
+    font-size: 0.78rem;
+  }
+
+  .pada-chip {
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+
+  .back-to-top-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
