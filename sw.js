@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'gita-pro-v4.0.0';
+const CACHE_VERSION = 'gita-pro-v4.0.1';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -44,6 +44,18 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
+  // Never intercept dynamic third-party APIs (handled directly + cached in IndexedDB)
+  const bypassHosts = [
+    'translate.googleapis.com',
+    'mymemory.translated.net',
+    'generativelanguage.googleapis.com',
+    'sanskrit-lexicon.uni-koeln.de',
+    'docs.google.com',
+    'giscus.app',
+    '0.peerjs.com'
+  ];
+  if (bypassHosts.some((h) => url.hostname.includes(h))) return;
+
   const isStaticExternal =
     url.hostname === 'vedicscriptures.github.io' ||
     url.hostname.includes('cdn.jsdelivr.net') ||
@@ -55,37 +67,24 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(DATA_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && (response.ok || response.type === 'opaque')) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
-    );
-    return;
-  }
-
-  const isDynamicExternal =
-    url.hostname.includes('docs.google.com') ||
-    url.hostname.includes('mymemory.translated.net') ||
-    url.hostname.includes('translate.googleapis.com') ||
-    url.hostname.includes('sanskrit-lexicon.uni-koeln.de');
-
-  if (isDynamicExternal) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const clone = response.clone();
-            caches.open(DATA_CACHE).then((cache) => cache.put(request, clone));
+        if (cached) {
+          fetch(request)
+            .then((res) => {
+              if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());
+            })
+            .catch(() => {});
+          return cached;
+        }
+        try {
+          const res = await fetch(request);
+          if (res && (res.ok || res.type === 'opaque')) {
+            cache.put(request, res.clone());
           }
-          return response;
-        })
-        .catch(() => caches.match(request))
+          return res;
+        } catch {
+          return Response.error();
+        }
+      })
     );
     return;
   }
@@ -94,15 +93,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached || caches.match('./index.html'));
-        return cached || networkFetch;
+        try {
+          const res = await fetch(request);
+          if (res && res.ok) cache.put(request, res.clone());
+          return res;
+        } catch {
+          if (cached) return cached;
+          const fallback = await cache.match('./index.html');
+          return fallback || Response.error();
+        }
       })
     );
   }

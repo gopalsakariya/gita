@@ -734,11 +734,16 @@ export function translateSourceLangName(code) {
    ========================================================================== */
 const memTransCache = new Map();
 const inFlightTrans = new Map();
+const browserTranslators = new Map();
 
-// Concurrency queue (max 3 simultaneous translation calls to prevent throttling)
+// Concurrency queue (max 2 simultaneous calls with gentle pacing to avoid 429 blocks)
 const transQueue = [];
 let activeWorkers = 0;
-const MAX_TRANS_CONCURRENCY = 3;
+const MAX_TRANS_CONCURRENCY = 2;
+
+// Session circuit-breakers (prevent console CORS spam if a provider blocks or rate-limits)
+let gtxBlockedUntil = 0;
+let myMemoryBlockedUntil = 0;
 
 function enqueueTranslationTask(fn) {
   return new Promise((resolve, reject) => {
@@ -755,13 +760,15 @@ function drainQueue() {
       .then(job.fn)
       .then(job.resolve, job.reject)
       .finally(() => {
-        activeWorkers--;
-        drainQueue();
+        setTimeout(() => {
+          activeWorkers--;
+          drainQueue();
+        }, 120);
       });
   }
 }
 
-function splitTextIntoChunks(text, maxChars = 440) {
+function splitTextIntoChunks(text, maxChars = 420) {
   const clean = String(text || '').trim();
   if (!clean) return [];
   if (clean.length <= maxChars) return [clean];
@@ -783,7 +790,6 @@ function splitTextIntoChunks(text, maxChars = 440) {
         if (sent.length <= maxChars) {
           buf = sent;
         } else {
-          // Hard split overly long clauses cleanly on spaces
           const words = sent.split(/\s+/);
           let wBuf = '';
           for (const w of words) {
@@ -803,32 +809,97 @@ function splitTextIntoChunks(text, maxChars = 440) {
   return chunks;
 }
 
-async function fetchGoogleGtx(chunk, sourceLang, targetLang) {
-  const sl = sourceLang === 'sa' ? 'auto' : (sourceLang || 'auto');
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(chunk)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`GTX HTTP ${res.status}`);
-  const data = await res.json();
-  if (!Array.isArray(data?.[0])) throw new Error('Invalid GTX response');
-  return data[0].map((seg) => seg?.[0] || '').join('').trim();
+function isValidTranslationOutput(text) {
+  const tOut = String(text || '').trim();
+  if (!tOut) return false;
+  if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR|PLEASE SELECT TWO DISTINCT/i.test(tOut)) {
+    return false;
+  }
+  return true;
 }
 
+// Tier 1: Built-in Chrome/Edge On-Device Translator API (0 network, 0 CORS)
+async function tryBrowserTranslator(chunk, sourceLang, targetLang) {
+  const api = typeof self !== 'undefined' ? self.Translator : null;
+  if (!api || typeof api.create !== 'function') return null;
+  const sl = sourceLang === 'sa' || sourceLang === 'auto' ? 'en' : sourceLang;
+  if (sl === targetLang) return chunk;
+  const pairKey = `${sl}->${targetLang}`;
+  try {
+    let inst = browserTranslators.get(pairKey);
+    if (inst === false) return null;
+    if (!inst) {
+      if (typeof api.availability === 'function') {
+        const avail = await api.availability({ sourceLanguage: sl, targetLanguage: targetLang });
+        if (avail === 'unavailable') {
+          browserTranslators.set(pairKey, false);
+          return null;
+        }
+      }
+      inst = await api.create({ sourceLanguage: sl, targetLanguage: targetLang });
+      browserTranslators.set(pairKey, inst);
+    }
+    const out = await inst.translate(chunk);
+    return isValidTranslationOutput(out) ? out.trim() : null;
+  } catch {
+    browserTranslators.set(pairKey, false);
+    return null;
+  }
+}
+
+// Tier 2: MyMemory CORS API (Guaranteed Access-Control-Allow-Origin: *, 50k chars/day)
 async function fetchMyMemory(chunk, sourceLang, targetLang) {
-  const sl = sourceLang === 'sa' ? 'hi' : (sourceLang || 'en');
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(targetLang)}`;
+  if (Date.now() < myMemoryBlockedUntil) throw new Error('MyMemory paused');
+  const sl = sourceLang === 'sa' ? 'hi' : (sourceLang === 'auto' || !sourceLang ? 'en' : sourceLang);
+  if (sl === targetLang) return chunk;
+
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(targetLang)}&de=archive@thegopal.com`;
   const res = await fetch(url);
+  if (res.status === 429) {
+    myMemoryBlockedUntil = Date.now() + 10 * 60 * 1000;
+    throw new Error('MyMemory 429');
+  }
   if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
   const data = await res.json();
   const out = data?.responseData?.translatedText;
-  if (!out) throw new Error('Empty MyMemory response');
+  if (!isValidTranslationOutput(out)) {
+    if (/MYMEMORY WARNING/i.test(String(out || ''))) {
+      myMemoryBlockedUntil = Date.now() + 30 * 60 * 1000;
+    }
+    throw new Error('Invalid MyMemory output');
+  }
   return out.trim();
 }
 
-async function translateChunk(chunk, sourceLang, targetLang) {
+// Tier 3: Google GTX fallback with strict 1-strike 15-min circuit breaker (zero CORS spam)
+async function fetchGoogleGtx(chunk, sourceLang, targetLang) {
+  if (Date.now() < gtxBlockedUntil) throw new Error('GTX circuit open');
+  const sl = sourceLang === 'sa' ? 'auto' : (sourceLang || 'auto');
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(chunk)}`;
   try {
-    return await fetchGoogleGtx(chunk, sourceLang, targetLang);
-  } catch {
+    const res = await fetch(url);
+    if (!res.ok) {
+      if (res.status === 429 || res.status === 403) gtxBlockedUntil = Date.now() + 15 * 60 * 1000;
+      throw new Error(`GTX HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    if (!Array.isArray(data?.[0])) throw new Error('Invalid GTX response');
+    return data[0].map((seg) => seg?.[0] || '').join('').trim();
+  } catch (err) {
+    // CORS or network block -> open circuit immediately so console stays clean
+    gtxBlockedUntil = Date.now() + 15 * 60 * 1000;
+    throw err;
+  }
+}
+
+async function translateChunk(chunk, sourceLang, targetLang) {
+  const nativeHit = await tryBrowserTranslator(chunk, sourceLang, targetLang);
+  if (nativeHit) return nativeHit;
+
+  try {
     return await fetchMyMemory(chunk, sourceLang, targetLang);
+  } catch {
+    return await fetchGoogleGtx(chunk, sourceLang, targetLang);
   }
 }
 
@@ -850,7 +921,7 @@ export async function translateContent(text, sourceLang, targetLang, cacheKey = 
 
   if (cacheKey) {
     const dbHit = await getCachedTranslation(cacheKey, targetLang).catch(() => null);
-    if (dbHit?.text) {
+    if (dbHit?.text && isValidTranslationOutput(dbHit.text)) {
       memTransCache.set(fullMemKey, dbHit.text);
       return { text: dbHit.text, translated: true, fromCache: true };
     }
@@ -861,13 +932,16 @@ export async function translateContent(text, sourceLang, targetLang, cacheKey = 
   }
 
   const promise = enqueueTranslationTask(async () => {
-    const chunks = splitTextIntoChunks(clean, 440);
+    const chunks = splitTextIntoChunks(clean, 420);
     const translatedParts = [];
     for (const chunk of chunks) {
       const part = await translateChunk(chunk, sourceLang, targetLang);
       translatedParts.push(part);
     }
     const finalOutput = translatedParts.join('\n');
+    if (!isValidTranslationOutput(finalOutput)) {
+      throw new Error('Translation temporarily unavailable');
+    }
     memTransCache.set(fullMemKey, finalOutput);
     if (cacheKey && finalOutput) {
       await saveCachedTranslation(cacheKey, targetLang, finalOutput).catch(() => {});

@@ -530,26 +530,43 @@ export async function renderShlokaView(container, chapterNum, verseNum, ctx) {
 
     const stackEl = container.querySelector('#commentary-stack');
 
-    // Async load jsDelivr Word-by-Word Padaccheda panel (non-blocking)
-    getVerseWordMeanings(ch, v).then((pairs) => {
+    // Async load Word-by-Word Padaccheda panel (batched into 1 translation request)
+    getVerseWordMeanings(ch, v).then(async (pairs) => {
       const card = container.querySelector('#padaccheda-card');
       const grid = container.querySelector('#padaccheda-grid');
       if (!card || !grid || !pairs.length) return;
       card.hidden = false;
-      grid.innerHTML = pairs
-        .map(
-          (p, idx) => `
-            <span class="pada-chip">
-              <span class="pada-term">${escapeHtml(p.term)}</span>
-              <span
-                class="pada-gloss"
-                ${autoTrans && activeLang !== 'en' ? `data-auto-translate="1" data-src-lang="en" data-cache-key="pada-${ch}.${v}-${idx}" data-orig-text="${escapeHtml(p.gloss)}"` : ''}
-              >${escapeHtml(p.gloss)}</span>
-            </span>
-          `
-        )
-        .join('');
-      disconnectPadaObserver = observeAutoTranslations(grid, activeLang, autoTrans);
+
+      const renderChips = (glossList) => {
+        grid.innerHTML = pairs
+          .map(
+            (p, idx) => `
+              <span class="pada-chip">
+                <span class="pada-term">${escapeHtml(p.term)}</span>
+                <span class="pada-gloss">${escapeHtml(glossList[idx] || p.gloss)}</span>
+              </span>
+            `
+          )
+          .join('');
+      };
+
+      const rawGlosses = pairs.map((p) => p.gloss);
+      renderChips(rawGlosses);
+
+      if (autoTrans && activeLang !== 'en') {
+        const res = await translateContent(
+          rawGlosses.join('\n'),
+          'en',
+          activeLang,
+          `pada-batch-${ch}.${v}`
+        ).catch(() => null);
+        if (res?.text && grid.isConnected) {
+          const translated = res.text.split('\n').map((s) => s.trim());
+          if (translated.length >= Math.floor(pairs.length * 0.7)) {
+            renderChips(translated);
+          }
+        }
+      }
     });
 
     function renderVerseHighlightsList() {
@@ -820,20 +837,23 @@ export async function renderShlokaView(container, chapterNum, verseNum, ctx) {
     });
 
     container.querySelector('#study-bookmark-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       bookmarked = await toggleBookmark(ch, v, chapterMeta?.name || '');
       triggerHaptic(14);
-      const btn = e.currentTarget;
-      btn.classList.toggle('active', bookmarked);
-      btn.querySelector('span').textContent = bookmarked ? t('btnBookmarked') : t('btnBookmark');
+      btn?.classList.toggle('active', bookmarked);
+      const lbl = btn?.querySelector('span');
+      if (lbl) lbl.textContent = bookmarked ? t('btnBookmarked') : t('btnBookmark');
       ctx.showToast(bookmarked ? `${t('btnBookmarked')}: BG ${ch}.${v}` : `Removed BG ${ch}.${v}`, 'success');
     });
 
     container.querySelector('#study-srs-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       await enrollVerseInSrs(ch, v);
       triggerHaptic(14);
       inSrs = true;
-      e.currentTarget.classList.add('active');
-      e.currentTarget.querySelector('span').textContent = t('btnInFlashcards');
+      btn?.classList.add('active');
+      const lbl = btn?.querySelector('span');
+      if (lbl) lbl.textContent = t('btnInFlashcards');
       ctx.showToast(`BG ${ch}.${v} → ${t('tabFlashcards')}`, 'success');
     });
 
